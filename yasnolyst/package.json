@@ -1,0 +1,8 @@
+{
+    "name": "yasnolyst",
+    "version": "0.1.0",
+    "type": "module",
+    "engines": { "node": ">=20.6" },
+    "scripts": { "start": "node --env-file=.env server.js" },
+    "dependencies": { "@anthropic-ai/sdk": "latest" }
+}
