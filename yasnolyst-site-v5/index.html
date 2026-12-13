@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ЯсноЛист — листи з польських установ українською</title>
+<style>
+:root{--bg:#eef2f7;--paper:#fff;--ink:#14213d;--blue:#1f4fd1;--mark:#ffe45c;--muted:#52607a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101726;--paper:#1a2338;--ink:#eef2fb;--blue:#8fb0ff;--mark:#6b5a00;--muted:#a9b4cc;color-scheme:dark}}
+[data-theme=dark]{--bg:#101726;--paper:#1a2338;--ink:#eef2fb;--blue:#8fb0ff;--mark:#6b5a00;--muted:#a9b4cc;color-scheme:dark}
+[aria-pressed=false]{background:var(--paper);color:var(--ink)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,sans-serif}
+main{max-width:960px;margin:auto;padding:32px 20px}
+h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.1;margin:.6em 0 .3em;max-width:16ch}
+h2{margin-top:2.5em}
+.lead,.note{color:var(--muted);max-width:60ch}
+.demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:32px}
+.sheet{background:var(--paper);padding:24px;border-radius:4px}
+.letter{font-family:Georgia,serif}
+mark{background:var(--mark);color:inherit;padding:0 2px}
+dt{font-weight:700;margin-top:12px}dd{margin:0}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input,button{font:inherit;padding:12px 14px;border-radius:6px;border:2px solid var(--blue)}
+input{flex:1;min-width:220px;background:var(--paper);color:var(--ink)}
+button{background:var(--blue);color:var(--bg);font-weight:700;cursor:pointer}
+</style>
+<style>
+nav{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+nav a{padding:10px 14px;border:2px solid #1f4fd1;border-radius:8px;text-decoration:none;font-weight:700;color:inherit}
+nav a[aria-current]{background:#1f4fd1;color:#fff}
+button{cursor:pointer;border-radius:8px}
+:focus-visible{outline:3px solid #f5a800;outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="index.html" aria-current="page">Головна</a><a href="app.html">Перевірити лист</a><a href="phrases.html">Фрази</a></nav>
+<strong>ЯсноЛист</strong> <button type="button" id="theme" style="float:right;padding:6px 12px">Змінити тему</button>
+<h1>Отримали лист польською і не знаєте, що робити?</h1>
+<p class="lead">Сфотографуйте його. Програма знайде в ньому важливі польські слова й пояснить їх українською.</p>
+
+<div class="demo">
+  <section class="sheet letter" lang="pl" aria-label="Приклад листа">
+    <p>Wezwanie</p>
+    <p>Wzywamy do <mark>uzupełnienia braków formalnych</mark> wniosku w terminie <mark>7 dni od dnia doręczenia</mark> niniejszego pisma.</p>
+    <p>Nieuzupełnienie spowoduje <mark>pozostawienie wniosku bez rozpoznania</mark>.</p>
+  </section>
+  <section class="sheet" aria-label="Пояснення">
+    <dl>
+      <dt>Що це</dt><dd>Вимога доповнити вашу заяву.</dd>
+      <dt>Термін</dt><dd>7 днів від дня, коли вам вручили лист.</dd>
+      <dt>Що зробити</dt><dd>Перевірити, яких документів бракує, і подати їх.</dd>
+      <dt>Якщо нічого не робити</dt><dd>Заяву залишать без розгляду.</dd>
+    </dl>
+  </section>
+</div>
+<p class="note">Це вигаданий приклад. Пояснення не замінює юридичну консультацію: важливі дати перевіряйте в оригіналі.</p>
+
+<h2>Які листи будемо пояснювати</h2>
+<div id="tabs" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+<div class="sheet" id="topic" style="margin-top:12px" aria-live="polite"></div>
+
+<h2>Коли закінчується термін?</h2>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:end">
+<label>Дата вручення<br><input type="date" id="d"></label>
+<label>Днів на відповідь<br><input type="number" id="n" min="1" max="365" value="7"></label>
+</div>
+<p id="res" role="status"></p>
+<p class="note">Лише для термінів у днях. День вручення не рахується; якщо кінець припадає на суботу, неділю чи свято, термін переноситься на наступний робочий день. Дата вручення може не збігатися з датою, коли ви прочитали лист (наприклад, після awizo). Перевірте в установі або в юриста.</p>
+
+<h2>Перевірте свій лист</h2>
+<p><a href="app.html" style="color:var(--blue);font-weight:700">Відкрити перевірку листа</a></p>
+<p><a href="phrases.html" style="color:var(--blue);font-weight:700">Корисні фрази польською</a></p>
+<p class="note">Фото залишається у вашому браузері.</p>
+</main>
+<script>
+const root=document.documentElement;
+document.getElementById('theme').onclick=()=>{
+  const dark=root.dataset.theme?root.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
+  root.dataset.theme=dark?'light':'dark';
+};
+const topics={
+'Ужонд':['Виклик доповнити заяву, рішення щодо карти побиту.','Шукайте: wezwanie, decyzja, termin.'],
+'ZUS':['Внески, лікарняні, допомоги.','Шукайте: składki, zasiłek, zaległość.'],
+'Податки':['Уточнення декларації PIT, доплата податку.','Шукайте: korekta, niedopłata.'],
+'Банк':['Прострочений платіж, зміна умов рахунку.','Шукайте: zaległość, wypowiedzenie umowy.'],
+'Суд':['Виклик або наказ про сплату. Не відкладайте, зверніться до юриста.','Шукайте: nakaz zapłaty, sprzeciw, wezwanie.'],
+'Житло':['Підвищення чиншу, розірвання договору.','Шукайте: czynsz, wypowiedzenie.'],
+'Штрафи':['Мандат або запит, хто керував авто.','Шукайте: mandat, wykroczenie.']};
+const box=document.getElementById('topic'),tabs=document.getElementById('tabs');
+for(const [k,v] of Object.entries(topics)){
+  const b=document.createElement('button');b.type='button';b.textContent=k;
+  b.onclick=()=>{box.innerHTML=`<strong>${k}</strong><p>${v[0]}</p><p class="note">${v[1]}</p>`;
+    [...tabs.children].forEach(c=>c.setAttribute('aria-pressed',c===b));};
+  tabs.append(b);
+}
+tabs.firstChild.click();
+function holiday(t){
+  const y=t.getUTCFullYear(),a=y%19,b=Math.floor(y/100),c=y%100;
+  const h=(19*a+b-Math.floor(b/4)-Math.floor((b-Math.floor((b+8)/25)+1)/3)+15)%30;
+  const l=(32+2*(b%4)+2*Math.floor(c/4)-h-c%4)%7;
+  const m=Math.floor((a+11*h+22*l)/451),x=h+l-7*m+114;
+  const easter=Date.UTC(y,Math.floor(x/31)-1,x%31+1);
+  const diff=Math.round((t-easter)/864e5);
+  return ['1-1','1-6','5-1','5-3','8-15','11-1','11-11','12-24','12-25','12-26']
+    .includes(`${t.getUTCMonth()+1}-${t.getUTCDate()}`)||[0,1,49,60].includes(diff);
+}
+const d=document.getElementById('d'),n=document.getElementById('n'),res=document.getElementById('res');
+function calc(){
+  const days=Number(n.value);
+  if(!d.value||!Number.isInteger(days)||days<1){res.textContent='Вкажіть дату й кількість днів.';return;}
+  const t=new Date(d.value+'T00:00:00Z');
+  t.setUTCDate(t.getUTCDate()+days);
+  while(t.getUTCDay()%6===0||holiday(t))t.setUTCDate(t.getUTCDate()+1);
+  res.textContent='Останній день: '+t.toLocaleDateString('uk-UA',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+}
+d.oninput=n.oninput=calc;calc();
+</script>
+</body>
+</html>
