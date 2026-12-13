@@ -18,9 +18,11 @@ pre{white-space:pre-wrap}
 <h1>ЯсноЛист Lite</h1>
 <p>Виберіть чітке фото листа. Програма знайде важливі польські слова й пояснить їх. Фото залишається у вашому браузері.</p>
 <input type="file" id="file" accept="image/*"><br>
+<img id="preview" alt="Вибране фото" hidden style="max-width:100%;max-height:300px;display:block">
 <button id="go">Знайти важливе</button>
 <p id="status" role="status"></p>
 <p id="facts" style="white-space:pre-line;font-weight:700"></p>
+<p id="urgent" role="alert" hidden style="border:3px solid #d32f2f;padding:12px;font-weight:700">Увага: лист може бути терміновим. Сьогодні ж покажіть його дорослому, який знає польську, або юристу.</p>
 <ul id="out"></ul>
 <details><summary>Розпізнаний текст</summary><pre id="raw"></pre></details>
 <p>Це не повний переклад, а розпізнавання може помилятися. Важливий лист покажіть дорослому, який знає польську, або юристу.</p>
@@ -153,18 +155,31 @@ const DICT = [
   [/faktur/, 'Слово в листі: рахунок-фактура.']
 ];
 const $ = id => document.getElementById(id);
+$('file').onchange = () => {
+  const f = $('file').files[0];
+  $('preview').hidden = !f;
+  if (f) $('preview').src = URL.createObjectURL(f);
+  $('out').textContent = $('raw').textContent = $('facts').textContent = $('status').textContent = '';
+  $('urgent').hidden = true;
+};
+
 $('go').onclick = async () => {
   const file = $('file').files[0];
   if (!file) return $('status').textContent = 'Спершу виберіть фото.';
   if (!window.Tesseract) return $('status').textContent = 'Немає інтернету або бібліотека не завантажилася.';
-  $('go').disabled = true;
+  $('go').disabled = $('file').disabled = true;
+  $('urgent').hidden = true;
   $('out').textContent = '';
   $('facts').textContent = '';
   $('raw').textContent = '';
   $('status').textContent = 'Читаю… Перший раз це довше.';
   let worker;
   try {
-    worker = await Tesseract.createWorker('pol');
+    worker = await Tesseract.createWorker('pol', 1, {
+      logger: m => {
+        if (m.status === 'recognizing text') $('status').textContent = `Читаю… ${Math.round(m.progress * 100)}%`;
+      }
+    });
     const { data } = await worker.recognize(file);
     $('raw').textContent = data.text;
     const parts = data.text.replace(/\s+/g, ' ').split(/(?<=[.!?])\s+(?=\p{Lu})/u);
@@ -182,6 +197,8 @@ $('go').onclick = async () => {
       li.append(info, q);
       $('out').append(li);
     }
+    $('urgent').hidden = !/nakaz zapłaty|komornik|egzekuc|pozew|eksmisj/.test(data.text.replace(/\s+/g, ' ').toLowerCase());
+
     $('status').textContent = $('out').children.length
       ? 'Ось що знайшлося:'
       : 'Знайомих слів не знайдено. Це не означає, що лист неважливий.';
@@ -189,7 +206,7 @@ $('go').onclick = async () => {
     $('status').textContent = 'Не вдалося прочитати фото. Спробуйте чіткіше JPG або PNG.';
   } finally {
     if (worker) await worker.terminate();
-    $('go').disabled = false;
+    $('go').disabled = $('file').disabled = false;
   }
 };
 </script>
