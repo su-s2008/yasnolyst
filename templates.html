@@ -76,5 +76,6 @@ document.querySelectorAll('input,select').forEach(e=>e.oninput=show);
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('out').textContent);$('st').textContent='Скопійовано.';}catch{$('st').textContent='Не вдалося скопіювати.';}};
 show();
 </script>
+<script src="analytics.js"></script>
 </body>
 </html>
