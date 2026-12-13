@@ -80,6 +80,7 @@ pre{white-space:pre-wrap}
 <label>Днів на відповідь<br><input type="number" id="n" min="1" max="365" value="7"></label>
 </div>
 <p id="res" role="status"></p>
+<button type="button" id="cal" hidden>📅 Додати нагадування в календар</button>
 <p class="note">Лише для термінів у днях. День вручення не рахується; якщо кінець припадає на суботу, неділю чи свято, термін переноситься на наступний робочий день. Дата вручення може не збігатися з датою, коли ви прочитали лист (наприклад, після awizo). Перевірте в установі або в юриста.</p>
 
 <h2>Перевірте свій лист</h2>
@@ -121,14 +122,32 @@ function holiday(t){
     .includes(`${t.getUTCMonth()+1}-${t.getUTCDate()}`)||[0,1,49,60].includes(diff);
 }
 const d=document.getElementById('d'),n=document.getElementById('n'),res=document.getElementById('res');
+let due=null;
 function calc(){
+  due=null;document.getElementById('cal').hidden=true;
   const days=Number(n.value);
   if(!d.value||!Number.isInteger(days)||days<1){res.textContent='Вкажіть дату й кількість днів.';return;}
   const t=new Date(d.value+'T00:00:00Z');
   t.setUTCDate(t.getUTCDate()+days);
   while(t.getUTCDay()%6===0||holiday(t))t.setUTCDate(t.getUTCDate()+1);
   res.textContent='Останній день: '+t.toLocaleDateString('uk-UA',{timeZone:'UTC',weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  const now=new Date(),left=Math.round((t-Date.UTC(now.getFullYear(),now.getMonth(),now.getDate()))/864e5);
+  res.textContent+=left<0?'. Термін уже минув — негайно зверніться по допомогу.':left===0?'. Це сьогодні!':`. Залишилось днів: ${left}.`;
+  if(left>=0){due=t;document.getElementById('cal').hidden=false;}
 }
+document.getElementById('cal').onclick=()=>{
+  if(!due)return;
+  const day=x=>x.toISOString().slice(0,10).replaceAll('-','');
+  const end=new Date(due);end.setUTCDate(end.getUTCDate()+1);
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//YasnoLyst//UK','BEGIN:VEVENT',
+    `UID:${Date.now()}@yasnolyst`,`DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d{3}/g,'')}`,
+    `DTSTART;VALUE=DATE:${day(due)}`,`DTEND;VALUE=DATE:${day(end)}`,'SUMMARY:Останній день: відповісти на лист',
+    'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Термін листа','TRIGGER:-P2D','END:VALARM',
+    'END:VEVENT','END:VCALENDAR'].join('\r\n');
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));
+  link.download='termin.ics';link.click();
+};
 d.oninput=n.oninput=calc;calc();
 </script>
 </body>
