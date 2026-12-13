@@ -45,13 +45,17 @@ pre{white-space:pre-wrap}
 :focus-visible{outline:3px solid #f5a800;outline-offset:2px}
 </style>
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2747d9">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </head>
 <body>
-<nav><a href="index.html">Головна</a><a href="app.html" aria-current="page">Перевірити лист</a><a href="phrases.html">Фрази</a></nav>
+<nav><a href="index.html">Головна</a><a href="app.html" aria-current="page">Перевірити лист</a><a href="templates.html">Відповіді</a><a href="phrases.html">Фрази</a></nav>
 <h1>ЯсноЛист Lite</h1>
 <p>Виберіть чітке фото листа. Програма знайде важливі польські слова й пояснить їх. Фото залишається у вашому браузері.</p>
-<input type="file" id="file" accept="image/*"><br>
-<img id="preview" alt="Вибране фото" hidden style="max-width:100%;max-height:300px">
+<input type="file" id="file" accept="image/*" multiple><br>
+<div id="pages"></div>
 <button id="go">Знайти важливе</button>
 <details><summary>Або вставте текст листа</summary>
 <textarea id="text" rows="6" aria-label="Текст листа польською" style="width:100%;font:inherit"></textarea>
@@ -90,114 +94,144 @@ const DICT = [
   [/zaświadczen/, 'Ідеться про довідку.'],
   [/wniosek|wniosk/, 'Ідеться про вашу заяву.'],
   [/załącznik/, 'Є додаток або треба щось долучити.'],
-  [/urząd/, 'Слово в листі: установа.'],
-  [/wojewód/, 'Слово в листі: воєводство або воєвода.'],
-  [/starost/, 'Слово в листі: повітова влада (староство).'],
-  [/gmin[aęy]/, 'Слово в листі: гміна, місцева влада.'],
-  [/skarbow/, 'Слово в листі: податкова.'],
-  [/podatek|податку/, 'Слово в листі: податок.'],
-  [/zeznani[ea] podatkow/, 'Слово в листі: податкова декларація.'],
-  [/nadpłat/, 'Слово в листі: переплата.'],
-  [/niedopłat/, 'Слово в листі: недоплата.'],
-  [/zwrot/, 'Слово в листі: повернення (коштів або документів).'],
-  [/odsetk/, 'Слово в листі: відсотки за прострочення.'],
-  [/kwot[aęy]/, 'Слово в листі: сума.'],
-  [/należnoś/, 'Слово в листі: сума до сплати.'],
-  [/rachunek|rachunku/, 'Слово в листі: рахунок.'],
-  [/przelew/, 'Слово в листі: банківський переказ.'],
-  [/rat[ay] /, 'Слово в листі: платіж частинами.'],
-  [/rozłożeni[ea] na raty/, 'Слово в листі: розстрочка.'],
-  [/umorzeni/, 'Слово в листі: списання боргу або закриття справи.'],
-  [/zadłużeni/, 'Слово в листі: заборгованість.'],
-  [/dług[u ]/, 'Слово в листі: борг.'],
-  [/windykac/, 'Слово в листі: стягнення боргу фірмою.'],
-  [/wierzyciel/, 'Слово в листі: кредитор, якому винні.'],
-  [/dłużnik/, 'Слово в листі: боржник.'],
-  [/potrąceni/, 'Слово в листі: утримання з виплати.'],
-  [/zajęci[ea]/, 'Слово в листі: арешт коштів або майна.'],
-  [/sąd/, 'Слово в листі: суд.'],
-  [/pozew|pozwu/, 'Слово в листі: позов.'],
-  [/pozwan[yae]/, 'Слово в листі: відповідач.'],
-  [/powód /, 'Слово в листі: позивач.'],
-  [/rozpraw/, 'Слово в листі: судове засідання.'],
-  [/wyrok/, 'Слово в листі: вирок або рішення суду.'],
-  [/postanowieni/, 'Слово в листі: постанова.'],
-  [/orzeczeni/, 'Слово в листі: рішення, висновок.'],
-  [/świad[ek]/, 'Слово в листі: свідок.'],
-  [/prokurat/, 'Слово в листі: прокуратура.'],
-  [/policj/, 'Слово в листі: поліція.'],
-  [/przesłuchani/, 'Слово в листі: допит.'],
-  [/wykroczeni/, 'Слово в листі: правопорушення.'],
-  [/kar[aęy] /, 'Слово в листі: покарання або штраф.'],
-  [/grzywn/, 'Слово в листі: грошовий штраф.'],
-  [/apelacj/, 'Слово в листі: апеляція.'],
-  [/zażaleni/, 'Слово в листі: скарга на постанову.'],
-  [/skarg[aęi]/, 'Слово в листі: скарга.'],
-  [/sprzeciw/, 'Слово в листі: заперечення проти рішення.'],
-  [/pełnomocni/, 'Слово в листі: представник за довіреністю.'],
-  [/podpis/, 'Слово в листі: потрібен або згаданий підпис.'],
-  [/oświadczeni/, 'Слово в листі: письмова заява про факти.'],
-  [/pouczeni/, 'Слово в листі: роз’яснення ваших прав і строків.'],
-  [/uzasadnieni/, 'Слово в листі: обґрунтування.'],
-  [/zawiadomieni/, 'Слово в листі: повідомлення.'],
-  [/obwieszczeni/, 'Слово в листі: офіційне оголошення.'],
-  [/informuj/, 'Слово в листі: вас інформують.'],
-  [/przypomin/, 'Слово в листі: нагадування.'],
-  [/ostateczn/, 'Слово в листі: остаточне (рішення або нагадування).'],
-  [/niezwłoczn/, 'Слово в листі: негайно.'],
-  [/najpóźniej/, 'Слово в листі: крайній строк: не пізніше.'],
-  [/od dnia/, 'Слово в листі: відлік від певного дня.'],
-  [/przedłuż/, 'Слово в листі: продовження строку.'],
-  [/opóźnieni/, 'Слово в листі: затримка, прострочення.'],
-  [/wymagan/, 'Слово в листі: щось вимагається.'],
-  [/należy/, 'Слово в листі: вам треба щось зробити.'],
-  [/obowiąz/, 'Слово в листі: обов’язок.'],
-  [/dostarcz/, 'Слово в листі: треба доставити документи.'],
-  [/przedłoż/, 'Слово в листі: треба подати документи.'],
-  [/okaza[ćn]/, 'Слово в листі: треба пред’явити.'],
-  [/osobiście/, 'Слово в листі: особисто.'],
-  [/tłumaczeni/, 'Слово в листі: переклад.'],
-  [/przysięgł/, 'Слово в листі: присяжний (перекладач).'],
-  [/oryginał/, 'Слово в листі: оригінал документа.'],
-  [/kopi[aię]/, 'Слово в листі: копія.'],
-  [/paszport/, 'Слово в листі: паспорт.'],
-  [/fotografi/, 'Слово в листі: фотографія.'],
-  [/meldun/, 'Слово в листі: реєстрація місця проживання.'],
-  [/zameldowan/, 'Слово в листі: реєстрація за адресою.'],
-  [/pesel/, 'Слово в листі: номер PESEL.'],
-  [/cudzoziem/, 'Слово в листі: іноземець.'],
-  [/zezwoleni/, 'Слово в листі: дозвіл.'],
-  [/pobyt[u ]/, 'Слово в листі: перебування.'],
-  [/wiz[aęy] /, 'Слово в листі: віза.'],
-  [/ochron[aęy] czasow/, 'Слово в листі: тимчасовий захист.'],
-  [/obywatelstw/, 'Слово в листі: громадянство.'],
-  [/odcisk/, 'Слово в листі: відбитки пальців.'],
-  [/ubezpiecz/, 'Слово в листі: страхування.'],
-  [/zdrowotn/, 'Слово в листі: медичне, про здоров’я.'],
-  [/emerytur/, 'Слово в листі: пенсія за віком.'],
-  [/rent[aęy] /, 'Слово в листі: пенсія по інвалідності або інша рента.'],
-  [/świadczeni/, 'Слово в листі: виплата або допомога.'],
-  [/dofinansowan/, 'Слово в листі: часткове фінансування.'],
-  [/pracodawc/, 'Слово в листі: роботодавець.'],
-  [/umow[aęy]/, 'Слово в листі: договір.'],
-  [/wynagrodzeni/, 'Слово в листі: зарплата.'],
-  [/zwolnieni/, 'Слово в листі: звільнення (з роботи, від плати чи лікарняне).'],
-  [/lekarsk/, 'Слово в листі: медичний, лікарський.'],
-  [/szkoł[ay]/, 'Слово в листі: школа.'],
-  [/najem|najmu/, 'Слово в листі: оренда.'],
-  [/kaucj/, 'Слово в листі: застава за житло.'],
-  [/eksmisj/, 'Слово в листі: виселення.'],
-  [/licznik/, 'Слово в листі: лічильник.'],
-  [/reklamacj/, 'Слово в листі: претензія (рекламація).'],
-  [/faktur/, 'Слово в листі: рахунок-фактура.']
+  [/urząd/, 'Тема: установа.'],
+  [/wojewód/, 'Тема: воєводство або воєвода.'],
+  [/starost/, 'Тема: повітова влада (староство).'],
+  [/gmin[aęy]/, 'Тема: гміна, місцева влада.'],
+  [/skarbow/, 'Тема: податкова.'],
+  [/podatek|податку/, 'Тема: податок.'],
+  [/zeznani[ea] podatkow/, 'Тема: податкова декларація.'],
+  [/nadpłat/, 'Тема: переплата.'],
+  [/niedopłat/, 'Недоплата. Перевірте, скільки треба доплатити.'],
+  [/zwrot/, 'Тема: повернення (коштів або документів).'],
+  [/odsetk/, 'Відсотки за прострочення. За прострочення сума може зростати.'],
+  [/kwot[aęy]/, 'Тема: сума.'],
+  [/należnoś/, 'Тема: сума до сплати.'],
+  [/rachunek|rachunku/, 'Тема: рахунок.'],
+  [/przelew/, 'Тема: банківський переказ.'],
+  [/rat[ay] /, 'Тема: платіж частинами.'],
+  [/rozłożeni[ea] na raty/, 'Тема: розстрочка.'],
+  [/umorzeni/, 'Тема: списання боргу або закриття справи.'],
+  [/zadłużeni/, 'Тема: заборгованість.'],
+  [/dług[u ]/, 'Тема: борг.'],
+  [/windykac/, 'Стягнення боргу фірмою. Не платіть, доки не перевірите, чи борг справжній.'],
+  [/wierzyciel/, 'Тема: кредитор, якому винні.'],
+  [/dłużnik/, 'Тема: боржник.'],
+  [/potrąceni/, 'Тема: утримання з виплати.'],
+  [/zajęci[ea]/, 'Арешт коштів або майна. Терміново покажіть лист юристу.'],
+  [/sąd/, 'Тема: суд.'],
+  [/pozew|pozwu/, 'Тема: позов.'],
+  [/pozwan[yae]/, 'Тема: відповідач.'],
+  [/powód /, 'Тема: позивач.'],
+  [/rozpraw/, 'Тема: судове засідання.'],
+  [/wyrok/, 'Тема: вирок або рішення суду.'],
+  [/postanowieni/, 'Тема: постанова.'],
+  [/orzeczeni/, 'Тема: рішення, висновок.'],
+  [/świad[ek]/, 'Тема: свідок.'],
+  [/prokurat/, 'Тема: прокуратура.'],
+  [/policj/, 'Тема: поліція.'],
+  [/przesłuchani/, 'Тема: допит.'],
+  [/wykroczeni/, 'Тема: правопорушення.'],
+  [/kar[aęy] /, 'Тема: покарання або штраф.'],
+  [/grzywn/, 'Тема: грошовий штраф.'],
+  [/apelacj/, 'Апеляція. Перевірте строк і зверніться до юриста.'],
+  [/zażaleni/, 'Скарга на постанову. Перевірте строк подання скарги.'],
+  [/skarg[aęi]/, 'Тема: скарга.'],
+  [/sprzeciw/, 'Заперечення проти рішення. Перевірте строк подання, він зазвичай короткий.'],
+  [/pełnomocni/, 'Тема: представник за довіреністю.'],
+  [/podpis/, 'Потрібен або згаданий підпис. Перевірте, де саме потрібен підпис.'],
+  [/oświadczeni/, 'Тема: письмова заява про факти.'],
+  [/pouczeni/, 'Роз’яснення ваших прав і строків. Прочитайте цю частину: там права й строки.'],
+  [/uzasadnieni/, 'Тема: обґрунтування.'],
+  [/zawiadomieni/, 'Тема: повідомлення.'],
+  [/obwieszczeni/, 'Тема: офіційне оголошення.'],
+  [/informuj/, 'Тема: вас інформують.'],
+  [/przypomin/, 'Тема: нагадування.'],
+  [/ostateczn/, 'Тема: остаточне (рішення або нагадування).'],
+  [/niezwłoczn/, 'Негайно. Дійте якнайшвидше.'],
+  [/najpóźniej/, 'Крайній строк: не пізніше. Знайдіть поруч дату й запишіть її.'],
+  [/od dnia/, 'Тема: відлік від певного дня.'],
+  [/przedłuż/, 'Тема: продовження строку.'],
+  [/opóźnieni/, 'Тема: затримка, прострочення.'],
+  [/wymagan/, 'Тема: щось вимагається.'],
+  [/należy/, 'Тема: вам треба щось зробити.'],
+  [/obowiąz/, 'Тема: обов’язок.'],
+  [/dostarcz/, 'Треба доставити документи. Підготуйте й подайте названі документи.'],
+  [/przedłoż/, 'Треба подати документи. Подайте названі документи.'],
+  [/okaza[ćn]/, 'Треба пред’явити. Візьміть названий документ із собою.'],
+  [/osobiście/, 'Особисто. Схоже, потрібно прийти самому. Перевірте куди й коли.'],
+  [/tłumaczeni/, 'Переклад. Уточніть, чи потрібен присяжний переклад.'],
+  [/przysięgł/, 'Тема: присяжний (перекладач).'],
+  [/oryginał/, 'Оригінал документа. Може знадобитися оригінал, а не копія.'],
+  [/kopi[aię]/, 'Тема: копія.'],
+  [/paszport/, 'Тема: паспорт.'],
+  [/fotografi/, 'Тема: фотографія.'],
+  [/meldun/, 'Тема: реєстрація місця проживання.'],
+  [/zameldowan/, 'Тема: реєстрація за адресою.'],
+  [/pesel/, 'Тема: номер PESEL.'],
+  [/cudzoziem/, 'Тема: іноземець.'],
+  [/zezwoleni/, 'Тема: дозвіл.'],
+  [/pobyt[u ]/, 'Тема: перебування.'],
+  [/wiz[aęy] /, 'Тема: віза.'],
+  [/ochron[aęy] czasow/, 'Тема: тимчасовий захист.'],
+  [/obywatelstw/, 'Тема: громадянство.'],
+  [/odcisk/, 'Тема: відбитки пальців.'],
+  [/ubezpiecz/, 'Тема: страхування.'],
+  [/zdrowotn/, 'Тема: медичне, про здоров’я.'],
+  [/emerytur/, 'Тема: пенсія за віком.'],
+  [/rent[aęy] /, 'Тема: пенсія по інвалідності або інша рента.'],
+  [/świadczeni/, 'Тема: виплата або допомога.'],
+  [/dofinansowan/, 'Тема: часткове фінансування.'],
+  [/pracodawc/, 'Тема: роботодавець.'],
+  [/umow[aęy]/, 'Тема: договір.'],
+  [/wynagrodzeni/, 'Тема: зарплата.'],
+  [/zwolnieni/, 'Тема: звільнення (з роботи, від плати чи лікарняне).'],
+  [/lekarsk/, 'Тема: медичний, лікарський.'],
+  [/szkoł[ay]/, 'Тема: школа.'],
+  [/najem|najmu/, 'Тема: оренда.'],
+  [/kaucj/, 'Тема: застава за житло.'],
+  [/eksmisj/, 'Виселення. Терміново зверніться по юридичну допомогу.'],
+  [/licznik/, 'Тема: лічильник.'],
+  [/reklamacj/, 'Тема: претензія (рекламація).'],
+  [/faktur/, 'Тема: рахунок-фактура.']
 ];
 const $ = id => document.getElementById(id);
-$('file').onchange = () => {
-  const f = $('file').files[0];
-  $('preview').hidden = !f;
-  if (f) $('preview').src = URL.createObjectURL(f);
-  $('out').textContent = $('raw').textContent = $('facts').textContent = $('status').textContent = '';
+let pages = [];
+function draw(p) {
+  const { img, turn, trim } = p, swap = turn % 2;
+  const k = Math.min(1, 2000 / Math.max(img.width, img.height));
+  const w = img.width * k, h = img.height * k;
+  const full = document.createElement('canvas');
+  full.width = swap ? h : w; full.height = swap ? w : h;
+  const g = full.getContext('2d');
+  g.translate(full.width / 2, full.height / 2);
+  g.rotate(turn * Math.PI / 2);
+  g.drawImage(img, -w / 2, -h / 2, w, h);
+  const x = full.width * trim, y = full.height * trim;
+  p.canvas.width = full.width - 2 * x; p.canvas.height = full.height - 2 * y;
+  p.canvas.getContext('2d').drawImage(full, -x, -y);
+}
+$('file').onchange = async () => {
+  pages = [];
+  $('pages').textContent = $('out').textContent = $('raw').textContent = $('facts').textContent = $('status').textContent = '';
   $('urgent').hidden = true;
+  for (const file of $('file').files) {
+    try {
+      const p = { img: await createImageBitmap(file), turn: 0, trim: 0, canvas: document.createElement('canvas') };
+      p.canvas.style.cssText = 'max-width:100%;max-height:320px;display:block;border-radius:12px';
+      const box = document.createElement('div'), turn = document.createElement('button'), label = document.createElement('label'), cut = document.createElement('input');
+      box.className = 'sheet'; box.style.marginTop = '12px';
+      turn.type = 'button'; turn.textContent = '↻ Повернути';
+      turn.onclick = () => { p.turn = (p.turn + 1) % 4; draw(p); };
+      cut.type = 'range'; cut.min = 0; cut.max = 20; cut.value = 0;
+      cut.oninput = () => { p.trim = cut.value / 100; draw(p); };
+      label.append(' Обрізати краї ', cut);
+      box.append(p.canvas, turn, label);
+      $('pages').append(box); pages.push(p); draw(p);
+    } catch {
+      $('status').textContent = 'Один із файлів не вдалося відкрити. Спробуйте JPG або PNG.';
+    }
+  }
 };
 
 $('copy').onclick = async () => {
@@ -239,8 +273,7 @@ $('check').onclick = () => {
 };
 
 $('go').onclick = async () => {
-  const file = $('file').files[0];
-  if (!file) return $('status').textContent = 'Спершу виберіть фото.';
+  if (!pages.length) return $('status').textContent = 'Спершу виберіть фото.';
   if (!window.Tesseract) return $('status').textContent = 'Немає інтернету або бібліотека не завантажилася.';
   $('go').disabled = $('file').disabled = true;
   $('urgent').hidden = true;
@@ -255,8 +288,12 @@ $('go').onclick = async () => {
         if (m.status === 'recognizing text') $('status').textContent = `Читаю… ${Math.round(m.progress * 100)}%`;
       }
     });
-    const { data } = await worker.recognize(file);
-    analyze(data.text);
+    let text = '';
+    for (const [i, p] of pages.entries()) {
+      $('status').textContent = `Сторінка ${i + 1} з ${pages.length}…`;
+      text += (await worker.recognize(p.canvas)).data.text + '\n';
+    }
+    analyze(text);
   } catch {
     $('status').textContent = 'Не вдалося прочитати фото. Спробуйте чіткіше JPG або PNG.';
   } finally {

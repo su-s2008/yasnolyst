@@ -45,9 +45,13 @@ pre{white-space:pre-wrap}
 :focus-visible{outline:3px solid #f5a800;outline-offset:2px}
 </style>
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2747d9">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </head>
 <body>
-<nav><a href="index.html">Головна</a><a href="app.html">Перевірити лист</a><a href="phrases.html" aria-current="page">Фрази</a></nav>
+<nav><a href="index.html">Головна</a><a href="app.html">Перевірити лист</a><a href="templates.html">Відповіді</a><a href="phrases.html" aria-current="page">Фрази</a></nav>
 <h1>Корисні фрази польською</h1>
 <input id="q" type="search" placeholder="Пошук: лікар, рахунок, poczta…" aria-label="Пошук">
 <ul id="list"></ul>

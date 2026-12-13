@@ -45,10 +45,14 @@ pre{white-space:pre-wrap}
 :focus-visible{outline:3px solid #f5a800;outline-offset:2px}
 </style>
 <script>try{const t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#2747d9">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </head>
 <body>
 <main>
-<nav><a href="index.html" aria-current="page">Головна</a><a href="app.html">Перевірити лист</a><a href="phrases.html">Фрази</a></nav>
+<nav><a href="index.html" aria-current="page">Головна</a><a href="app.html">Перевірити лист</a><a href="templates.html">Відповіді</a><a href="phrases.html">Фрази</a></nav>
 <strong>ЯсноЛист</strong> <button type="button" id="theme" style="float:right">Змінити тему</button>
 <h1>Отримали лист польською і не знаєте, що робити?</h1>
 <p class="lead">Сфотографуйте його. Програма знайде в ньому важливі польські слова й пояснить їх українською.</p>
